@@ -1,138 +1,137 @@
-# Valokuvakirja – Kuvatkirjaksi.fi, Select A4 vaaka kovakantinen
+# Valokuvakirja
 
-Automaatiota valokuvakirjojen tekemiseen.
+Valokuvakirjan taitto omista kuvista: jokaisen kuvan yhteyteen päivämäärä, paikka ja oma teksti,
+väliotsikot tapahtumille ja automaattinen sivujako. Tulos on painovalmiita sivukuvia (JPG), jotka tuodaan
+kuvakirjapalvelun editoriin. Ensimmäinen tuote: **Kuvatkirjaksi.fi, Select A4 vaaka, kovakantinen**.
 
-Tekee kuvista painovalmiit `out/sivut.pdf` ja `out/kansi.pdf`.
+Ohjelmasta on kaksi versiota, joilla on yhteinen ydin (`src/core/`):
 
-## Asennus (Windows, kerran)
+| | Selainversio | Mac-/Node-versio |
+|---|---|---|
+| Käyttö | https://wzq77.github.io/Valokuvakirja/ – millä tahansa laitteella | komentorivi + paikallinen editori |
+| Kuvat | pysyvät laitteella (selaimen tallennustila) | kansio `photos/` |
+| Tila | kehitteillä: tuonti ja editori valmiina | valmis, käytössä |
 
-```powershell
-cd valokuvakirja
+## Selainversio
+
+Avaa https://wzq77.github.io/Valokuvakirja/ (myös iPhonella ja iPadilla). Mitään ei lähetetä palvelimelle:
+kuvat, tekstit ja asetukset tallentuvat vain kyseisen laitteen selaimeen.
+
+1. **+ Lisää kuvia** tai vedä kuvat sivulle (JPG, PNG, HEIC). Päivämäärä ja sijainti luetaan kuvan tiedoista,
+   paikannimi haetaan offline-aineistosta (lähin vähintään 1000 asukkaan paikka).
+   - iPhone: valitse kuvat *Tiedostot*-sovelluksesta, niin sijainti säilyy varmimmin.
+2. Muokkaa kuvakorteissa päivämäärää, paikkaa ja tekstiä. Päivämäärän muutos siirtää kuvan oikeaan kohtaan.
+3. Lisää väliotsikot kuvien väliin (**+ väliotsikko tästä**, **⏎ alue päättyy tähän**). Sivujako näkyy listassa.
+4. **Poista kirjasta** siirtää kuvan sivun loppuun, josta sen voi palauttaa tai poistaa lopullisesti.
+
+Tulossa: sivujen esikatselu ja JPG-sivut ZIP-tiedostona (3c), asetukset ja kansityökalu (3d),
+projektin tallennus ja siirto laitteelta toiselle (4), englanti ja asennettava sovellus (5).
+
+### Kehitys
+
+```sh
+npm install
+npm run web            # kehityspalvelin http://127.0.0.1:5173
+npm run web:build      # → web/dist/
+npm run web:deploy     # julkaisu GitHub Pagesiin (gh-pages-haara)
+npm run web:test -- photos/kuva1.HEIC photos/kuva2.JPG …        # tuontitesti (Chromium + WebKit)
+npm run web:test-editor -- photos/k1 photos/k2 … photos/k5      # editoritesti, vähintään 5 kuvaa
+```
+
+Testit ajetaan repon juuresta. `PHONE=1` = puhelimen kokoinen ikkuna, `TEST_URL=https://…` = testaa julkaistua
+sivua, `BROWSERS=chromium` rajaa selaimen.
+
+## Mac-/Node-versio
+
+### Asennus (kerran)
+
+Tarvitaan Node.js (testattu v26). Avaa Pääte (Terminal) tässä kansiossa:
+
+```sh
 npm install
 npx playwright install chromium
 ```
 
-CMYK-muunnos on valinnainen, ks. kohta 5.
+### Työnkulku
 
-## Käyttö
+1. **Kuvat** kansioon `photos/` (iPhonesta AirDropilla, valinta *Kaikki kuvadata*, jotta EXIF ja sijainti säilyvät).
+2. **`npm run extract`** → `data/book.json`: päivämäärä, paikka (OpenStreetMap Nominatim) ja tyhjä teksti.
+   Ajon voi toistaa: muokkaukset säilyvät, uudet kuvat lisätään ja sivujako tehdään uudelleen.
+3. **`npm run edit`** → editori osoitteessa http://localhost:4321: tekstit, päivämäärät, paikat, väliotsikot,
+   kuvien lisäys ja poisto. Tallentaa suoraan `data/book.json`-tiedostoon. Lopetus: Ctrl+C.
+   - **Tee sivu** näyttää yhden valmiin sivun, **Tee kaikki sivut** tekee koko kirjan (kuten `npm run images`).
+4. **`npm run images`** → painovalmiit kuvat:
 
-### 1. Kuvat kansioon
+   | Kansio | Sisältö | Koko |
+   |---|---|---|
+   | `out/sivut-jpg/` | `sivu-001.jpg` … | 3543 × 2551 px = 300 × 216 mm @ 300 dpi |
+   | `out/aukeamat-jpg/` | `aukeama-02-03.jpg` … | 7016 × 2551 px = 594 × 216 mm @ 300 dpi |
 
-Kopioi kuvat kansioon `photos/` (JPG tai HEIC). Tiedostoihin pitää jäädä EXIF-tiedot:
+   Esikatselu: `out/sivut.html`. Kuvissa on 3 mm leikkuuvara joka reunassa.
+5. **Kansi:** `npx tsx src/coverjpg.ts takakansi.jpg etukansi.jpg "Teksti selkään"` → `out/kansi.jpg`
+   (koko ylivetokansi, 7902 × 3118 px; selkämysteksti pystyssä).
 
-- **iCloud for Windows / iCloud.com:** lataa muokkaamattomat alkuperäiset.
-- **Jako iPhonesta:** laita jakonäkymän *Valinnat*-kohdasta *Sijainti* päälle.
+Muut komennot: `npm run sort` (pelkkä sivujako uudelleen, varmuuskopio `data/book.ennen-jarjestysta.json`),
+`npm run check` (tarkistaa, ettei mikään vuoda sivun tai kehyksen yli; `THEME=ilta npm run check` muille tyyleille),
+`npm run render` / `npm run cover` (PDF:t Oma PDF -tilaukseen, ei yleensä tarpeen).
 
-### 2. Metatiedot
+### Kuvatkirjaksi-editorissa
 
-```powershell
-npm run extract
+1. Tee Select A4 vaaka -kirja ja lisää sivuja tarvittava määrä.
+2. Tuo sivu- tai aukeamakuvat ja aseta ne koko sivun tai aukeaman taustaksi niin, että ne täyttävät myös leikkuuvaran.
+3. Ensimmäinen ja viimeinen sivu ovat yksittäisiä: käytä niille `sivut-jpg`-kuvia.
+4. Kansi: tuo `out/kansi.jpg` koko kannen taustaksi.
+
+### Kirjan asetukset
+
+Asetukset ovat `data/book.json`-tiedoston alussa kohdassa `settings` (puuttuva = oletus), esimerkiksi:
+
+```json
+"settings": { "title": "Joulukansio 2026", "product": "kuvatkirjaksi-select-a4-vaaka", "theme": "galleria", "photosPerPage": 3 }
 ```
 
-Tämä tekee tiedoston `data/book.json`, jossa jokaiselle kuvalle on päivämäärä, paikka ja tyhjä tekstikenttä. Kuvat asetellaan aikajärjestyksessä 3 kuvaa sivulle. Ajon voi toistaa: muokatut tekstit ja sivujako säilyvät.
+- `theme`: `klassinen`, `galleria`, `polaroid` tai `ilta`
+- `photosPerPage`: tavoite kuvia/sivu (1–6); lisäksi marginaalit, kuvaväli, `cropPhotos` ja `balance`
+  (ks. `src/core/spec.ts`). Muutos tulee voimaan, kun komento tai editori käynnistetään uudelleen.
 
-Muuta `src/config.ts`:ssä ainakin `geocodeUserAgent` (oma sähköpostiosoite) ja `title`.
+Tutut osoitteet (esim. koti) editorin paikkaehdotuksiin: kopioi `known-places.example.json` nimelle
+`known-places.json` ja muokkaa. Tiedosto ei mene gittiin.
 
-### 3. Tekstien ja sivujen muokkaus (`data/book.json`)
-
-Kuvat (`photos`):
+### Kuvien ja sivujen kentät (`data/book.json`)
 
 | Kenttä | Selitys |
 |---|---|
 | `text` | Oma teksti |
-| `dateText`, `place` | Valmiiksi täytetyt, korjattavissa |
+| `dateText`, `place` | Valmiiksi täytetyt, muokattavissa |
 | `showMeta` | `false` piilottaa päivämäärän ja paikan |
-| `fit` | `"cover"` rajaa ruudun täyteen, `"contain"` näyttää koko kuvan |
-| `focus` | Rajauksen keskipiste, esim. `"50% 25%"` = pää ei leikkaudu |
+| `section` | Väliotsikko, joka alkaa tästä kuvasta (aloittaa uuden sivun) |
+| `sectionEnd` | `true`: edellinen väliotsikkoalue päättyy ennen tätä kuvaa |
+| `removed` | `true`: kuva ei tule kirjaan (palautettavissa editorissa) |
+| `layout` (sivu) | `auto` tai kiinteä ruudukko `1`–`6`, `3L` |
 
-Sivut (`pages`):
+### Mitat
 
-| Kenttä | Selitys |
-|---|---|
-| `photos` | Sivun kuvat (id:t). Siirrä id:itä sivulta toiselle. |
-| `layout` | `auto`, `1`, `2`, `3` (3 rinnakkain), `3L` (iso vasen + 2 oikealla), `4` |
-| `title` | Valinnainen otsikko, esim. `"Juhannus"` |
-
-### 4. Esikatselu ja PDF
-
-```powershell
-npm run render   # out/sivut.html + out/sivut.pdf
-npm run cover    # out/kansi.html + out/kansi.pdf
-```
-
-Avaa `out/sivut.html` selaimessa. Muokkaa `book.json`-tiedostoa, aja `npm run render` uudelleen ja päivitä selainikkuna.
-
-### 4b. Sivut ja aukeamat kuvina Kuvatkirjaksi-editoriin (suositeltu)
-
-```powershell
-npm run images
-```
-
-| Kansio | Sisältö | Koko |
-|---|---|---|
-| `out/sivut-jpg/` | `sivu-001.jpg` … | 3543 × 2551 px = 300 × 216 mm @ 300 dpi |
-| `out/aukeamat-jpg/` | `aukeama-02-03.jpg` … | 7016 × 2551 px = 594 × 216 mm @ 300 dpi |
-
-Editorissa:
-
-1. Tee Select A4 vaaka -kirja ja lisää sivuja tarvittava määrä.
-2. Tuo kuvat ja aseta ne koko sivun tai aukeaman taustakuviksi. Kuvan pitää täyttää myös leikkuuvara-alue.
-3. Ensimmäinen ja viimeinen sivu ovat yksittäisiä sivuja, joten käytä niille kansion `sivut-jpg` kuvia.
-
-Kuvissa on 3 mm leikkuuvara reunoilla, ja kuvat sekä tekstit ovat marginaalien sisällä. Pieni rajaus reunoista ei siksi haittaa.
-
-Kun ajat komennon uudelleen, edellinen versio korvautuu.
-
-### 5. CMYK (Kuvatkirjaksi.fi:n ohje: PDF/X-1a, ISO Coated v2)
-
-1. Asenna Ghostscript (`gswin64c`).
-2. Lataa ECI:n profiili `ISOcoated_v2_eci.icc` kansioon `icc/`.
-3. Kun molemmat löytyvät, render ja cover muuntavat PDF:t automaattisesti CMYK:ksi. Muuten syntyy RGB-PDF.
-
-Kysy asiakaspalvelulta, kelpaako RGB-PDF (sRGB) vai pitääkö tiedosto toimittaa CMYK:nä.
-
-### 6. Lähetys
-
-Kuvatkirjaksi.fi:n "Oma PDF" -ohjeen mukaan:
-
-1. Kokoa samaan kansioon `kansi.pdf`, `sivut.pdf` ja tekstitiedosto, jossa on yhteys-, toimitus- ja laskutustiedot, tuote (Select A4 vaaka), kappalemäärä ja kuvien väriprofiili (sRGB).
-2. Zippaa kansio.
-3. Lähetä zip sähköpostilla tai WeTransferilla osoitteeseen info@kuvatkirjaksi.fi.
-
-## Mitat (config.ts)
-
-- **Sivu:** 294 × 210 mm + 3 mm leikkuuvara → PDF-sivu 300 × 216 mm. Sivuja 24–80; puuttuvat täytetään tyhjillä sivuilla.
-- **Kansi:** 22 + 308 + 9 + 308 + 22 = 669 × 264 mm + leikkuuvara.
-- **Varmista asiakaspalvelusta:**
-  - Taitevara on 20 vai 22 mm (ohjeessa on molemmat).
-  - Kannen leikkuuvara on 3 vai 5 mm.
-  - Tuleeko sisäsivuille leikkuuvara myös sidontareunaan.
+- **Sivu:** 294 × 210 mm + 3 mm leikkuuvara, 24–80 sivua.
+- **Kansi:** 22 + 308 + 9 + 308 + 22 = 669 × 264 mm (taitevara 22 mm).
 
 ## Kuvatekstit tekoälyllä (Claude Code)
 
 Avaa kansio VS Codessa ja pyydä Claude Codelta esimerkiksi:
 
-> Käy läpi data/book.json ja katso kuvat kansiosta data/img. Kirjoita jokaiselle kuvalle, jonka text-kenttä on tyhjä, lyhyt lämmin suomenkielinen kuvateksti (max 8 sanaa). Ryhmittele peräkkäiset saman tapahtuman kuvat ja lisää tapahtuman ensimmäiselle sivulle title. Älä muuta muita kenttiä.
+> Käy läpi data/book.json ja katso kuvat kansiosta data/img. Kirjoita jokaiselle kuvalle, jonka text-kenttä on tyhjä,
+> lyhyt lämmin suomenkielinen kuvateksti (max 8 sanaa). Älä muuta muita kenttiä.
 
-## Selainversio (kehitteillä)
+## Rakenne
 
-Toimii selaimessa millä tahansa laitteella; kuvat pysyvät laitteella (selaimen IndexedDB), mitään ei lähetetä palvelimelle.
+- `src/core/` – ydin ilman Node-riippuvuuksia: tuoteprofiilit (`spec.ts`), sivujako (`pages.ts`), taitto (`layout.ts`),
+  muokkaussäännöt (`edit.ts`), tyylit (`themes.ts`), fontit (`fonts.ts`)
+- `src/` – Mac-/Node-versio (extract, editori, sivukuvat, kansi)
+- `web/` – selainversio (Vite + TypeScript)
+- Henkilökohtaiset tiedostot eivät ole gitissä: `photos/`, `data/`, `out/`, `known-places.json`
 
-- Testiosoite: https://wzq77.github.io/Valokuvakirja/
-- Kehitys: `npm run web` → http://127.0.0.1:5173
-- Käännös: `npm run web:build` (→ `web/dist/`), julkaisu GitHub Pagesiin: `npm run web:deploy`
-- Testit (Chromium + WebKit): `npm run web:test -- kuva1.HEIC kuva2.JPG …` (tuonti) ja
-  `npm run web:test-editor -- kuva1 … kuva5` (editori; `PHONE=1` = puhelimen kokoinen ikkuna, `TEST_URL=…` = testaa julkaistua sivua)
+## Lisenssit ja lähteet
 
-Valmiina:
-- Vaihe 3a: kuvien tuonti (JPG, PNG, HEIC – myös uusien iPhonejen), päivämäärä ja sijainti EXIFistä,
-  paikannimi offline, painokokoinen kuva (3600 px) ja pikkukuva, tallennus selaimeen, tuplien tunnistus.
-- Vaihe 3b: editori kuten Macissa – päivämäärä (muutos järjestää kuvan uudelleen), paikka (uusi nimi tarjotaan
-  saman paikan muille kuville), teksti, väliotsikot ja loppumerkit, sivujako, poisto/palautus ja lopullinen poisto,
-  suodatin „vain ilman tekstiä”; puhelimella kentät allekkain. Muokkaussäännöt ovat yhteiset Mac-editorin kanssa
-  (`src/core/edit.ts`).
-
-### Lisenssit ja lähteet
-- Paikannimet: [GeoNames](https://www.geonames.org/) (CC BY 4.0), aineisto `web/public/geo/places.tsv` (tehty `scripts/build-places.ts`:llä)
-- HEIC-purku: libheif (`libheif-js`, LGPL-3.0) `heic-decode`-paketin kautta, ladataan erillisenä tiedostona vain tarvittaessa
+- Paikannimet (selainversio): [GeoNames](https://www.geonames.org/) (CC BY 4.0), `web/public/geo/places.tsv`
+  (tehty `scripts/build-places.ts`:llä); Mac-versio: © OpenStreetMap-tekijät (Nominatim)
+- HEIC-purku: libheif (`libheif-js`, LGPL-3.0) `heic-decode`-paketin kautta, ladataan vain tarvittaessa
 - Fontit: Figtree, Libre Baskerville, Caveat (SIL OFL 1.1)
