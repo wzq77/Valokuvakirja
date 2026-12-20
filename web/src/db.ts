@@ -34,6 +34,16 @@ export async function loadBook(): Promise<Book> {
 export async function saveBook(book: Book) {
   await (await dbp).put("kv", book, "book");
 }
+// Automaattisesti haetut paikannimet (importer/geo.ts): ne saa korvata, kun käyttäjä nimeää paikan
+export async function loadAutoPlaces(): Promise<string[]> {
+  return ((await (await dbp).get("kv", "autoPlaces")) as string[] | undefined) ?? [];
+}
+export async function saveAutoPlaces(names: Iterable<string>) {
+  await (await dbp).put("kv", [...names], "autoPlaces");
+}
+export async function deleteImage(id: string) {
+  await (await dbp).delete("images", id);
+}
 export async function putImage(rec: ImageRecord) {
   const [full, thumb] = await Promise.all([rec.full.arrayBuffer(), rec.thumb.arrayBuffer()]);
   await (await dbp).put("images", { ...rec, full, thumb });

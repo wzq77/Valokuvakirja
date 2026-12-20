@@ -10,9 +10,10 @@ import { chromium, webkit, type BrowserType } from "playwright";
 
 const files = process.argv.slice(2).map((f) => path.resolve(f));
 if (!files.length) throw new Error("Anna testikuvat argumentteina");
-const URL_ = "http://127.0.0.1:4173/";
+const URL_ = process.env.TEST_URL ?? "http://127.0.0.1:4173/";
 
-const server = spawn("npx", ["vite", "preview", "--config", "web/vite.config.ts", "--strictPort"], { stdio: "ignore" });
+// TEST_URL annettu → testataan julkaistua sivua, paikallista palvelinta ei käynnistetä
+const server = process.env.TEST_URL ? null : spawn("npx", ["vite", "preview", "--config", "web/vite.config.ts", "--strictPort"], { stdio: "ignore" });
 let ok = true;
 try {
   for (let i = 0; i < 60; i++) {
@@ -24,7 +25,7 @@ try {
     const browser = name === "webkit" && process.env.WEBKIT_PW
       ? await (await import(pathToFileURL(path.join(process.env.WEBKIT_PW, "index.mjs")).href)).webkit.launch({ executablePath: process.env.WEBKIT_EXE })
       : await type.launch();
-    const ctx = await browser.newContext({ locale: "fi-FI" });
+    const ctx = await browser.newContext({ locale: "fi-FI", viewport: { width: 1280, height: 4000 } }); // korkea: kaikki pikkukuvat latautuvat
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -36,15 +37,16 @@ try {
       .catch(async (e) => { console.log(`${name}: aikakatkaisu, tila: ${await page.textContent("#status")} | ${errors.join(" / ")}`); throw e; });
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
     const status = await page.textContent("#status");
-    const read = () => page.$$eval(".card", (cs) => cs.map((c) => ({
-      id: c.querySelector(".name")?.textContent, d: c.querySelector(".d")?.textContent, pl: c.querySelector(".pl")?.textContent,
+    const read = () => page.$$eval(".photo", (cs) => cs.map((c) => ({
+      id: c.querySelector(".name")?.textContent, d: (c.querySelector("[data-k=dateText]") as HTMLInputElement).value,
+      pl: (c.querySelector("[data-k=place]") as HTMLInputElement).value,
       thumb: (c.querySelector("img") as HTMLImageElement).naturalWidth,
     })));
     await page.waitForTimeout(500);
     const cards = await read();
     // säilyykö uudelleenlatauksessa + tuplan ohitus
     await page.reload();
-    await page.waitForSelector(".card");
+    await page.waitForSelector(".photo");
     await page.waitForTimeout(500);
     const after = await read();
     await page.setInputFiles("#fileInput", files.slice(0, 1));
@@ -59,6 +61,6 @@ try {
     await browser.close();
   }
 } finally {
-  server.kill();
+  server?.kill();
 }
 process.exit(ok ? 0 : 1);

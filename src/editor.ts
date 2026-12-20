@@ -6,7 +6,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { exec, execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { CONFIG } from "./config.js";
+import { CONFIG, SPEC } from "./config.js";
+import { nearbyPlaces, parseFiDate, setRemoved, setSection, updatePhoto } from "./core/edit.js";
 import { paginate } from "./pages.js";
 import { IMG_EXT, imgDir, loadGeoCache, processPhoto, saveGeoCache } from "./photo.js";
 import { closeBrowser, pageFile, pageHpx, pageWpx, renderAllPages, renderPageJpg, spreadDir } from "./pagejpg.js";
@@ -32,58 +33,15 @@ const serial = <T>(fn: () => Promise<T>): Promise<T> => {
   return p;
 };
 
-// ---- Muokattu paikannimi myös saman paikan muihin kuviin ----
-const NEAR_M = 100; // kuinka lähellä esimerkkikuvaa otetut kuvat saavat saman paikan
-
-const distM = (a: Photo, b: Photo) => {
-  const r = Math.PI / 180;
-  const x = (b.lon! - a.lon!) * r * Math.cos(((a.lat! + b.lat!) / 2) * r);
-  const y = (b.lat! - a.lat!) * r;
-  return Math.hypot(x, y) * 6371e3;
-};
-
+// ---- Muokattu paikannimi myös saman paikan muihin kuviin (säännöt: src/core/edit.ts) ----
 // Automaattisesti haetut paikannimet (geocache) saa korvata; käsin kirjoitettuihin ei kosketa.
 async function autoNames(): Promise<Set<string>> {
   const cache = await fs.readFile(path.join(dataDir, "geocache.json"), "utf8").catch(() => "{}");
   return new Set(Object.values(JSON.parse(cache) as Record<string, string>));
 }
-
-// Ehdokkaat uudelle paikannimelle:
-//  1) kuvat, joilla on sama vanha nimi kuin muokatulla kuvalla oli (prev), esim. kaikki "Haaga, Helsinki"
-//  2) ≤ NEAR_M päässä otetut kuvat, joiden paikka on tyhjä tai automaattisesti haettu
-// Lähellä olevat, käsin nimetyt (eri nimi kuin prev) jätetään ennalleen → "kept".
 async function nearby(book: Book, id: string, prev = "") {
-  const ex = book.photos.find((x) => x.id === id);
-  if (!ex || !ex.place.trim()) return { ex, replace: [] as Photo[], kept: [] as Photo[] };
   const auto = await autoNames();
-  const hasPos = ex.lat != null && ex.lon != null;
-  const replace: Photo[] = [];
-  const kept: Photo[] = [];
-  for (const p of book.photos) {
-    if (p.id === id || p.place === ex.place) continue;
-    if (prev.trim() && p.place === prev) { replace.push(p); continue; }
-    if (!hasPos || p.lat == null || p.lon == null || distM(ex, p) > NEAR_M) continue;
-    (!p.place.trim() || auto.has(p.place) ? replace : kept).push(p);
-  }
-  return { ex, replace, kept };
-}
-
-// Päivämääräkentän tulkinta: "24.12.2025", "24.12." (vuosi ennallaan), "24.12.2025 18.30" / "klo 18:30".
-// Kellonaika säilyy entisenä, jos sitä ei anneta (järjestys saman päivän sisällä pysyy). null = ei tulkittavissa.
-function parseFiDate(s: string, old: Date | null): Date | null {
-  const m = s.trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})?(?:\s+(?:klo\s+)?(\d{1,2})[.:](\d{2}))?$/);
-  if (!m) return null;
-  const [, d, mo, y, hh, mm] = m;
-  if (!y && !old) return null;
-  const year = y ? Number(y) : old!.getFullYear();
-  const dt = new Date(
-    year, Number(mo) - 1, Number(d),
-    hh ? Number(hh) : old ? old.getHours() : 12,
-    mm ? Number(mm) : old ? old.getMinutes() : 0,
-    hh ? 0 : old ? old.getSeconds() : 0,
-  );
-  if (dt.getMonth() !== Number(mo) - 1 || dt.getDate() !== Number(d)) return null; // esim. 31.2.
-  return dt;
+  return nearbyPlaces(book, id, prev, (place) => auto.has(place));
 }
 
 // ---- Kuvien lisäys ----
@@ -114,8 +72,6 @@ async function freeName(name: string): Promise<string> {
 // "Tee kaikki sivut" -ajon tila
 const allJob: { running: boolean; done: number; total: number; error: string | null; result: unknown } =
   { running: false, done: 0, total: 0, error: null, result: null };
-
-const PHOTO_FIELDS = ["dateText", "place", "text", "showMeta"] as const;
 
 async function body(req: http.IncomingMessage): Promise<any> {
   let s = "";
@@ -210,36 +166,11 @@ const server = http.createServer(async (req, res) => {
       const { id, ...changes } = await body(req);
       const result = await serial(async () => {
         const book = await readBook();
-        const p = book.photos.find((x) => x.id === id);
-        if (!p) return null;
-        for (const k of PHOTO_FIELDS) {
-          if (k in changes) (p as any)[k] = k === "showMeta" ? !!changes[k] : String(changes[k]);
-        }
-        let reordered: Book | undefined;
-        let note: string | undefined;
-        if ("dateText" in changes && p.dateText.trim()) {
-          const dt = parseFiDate(p.dateText, p.date ? new Date(p.date) : null);
-          if (!dt) note = "Päivämäärää ei tunnistettu (muoto 24.12.2025) – kuvan paikka kirjassa ei muuttunut";
-          else if (dt.toISOString() !== p.date) {
-            const before = book.photos.filter((x) => !x.removed).map((x) => x.id);
-            p.date = dt.toISOString();
-            p.dateManual = true;
-            book.pages = paginate(book.photos, book.pages);
-            const after = book.photos.filter((x) => !x.removed).map((x) => x.id);
-            if (before.join("|") !== after.join("|") && (p.section?.trim() || p.sectionEnd)) {
-              // Väliotsikko/loppumerkki pysyy paikallaan: siirtyy kuvalle, joka oli siirretyn jälkeen
-              const next = book.photos.find((x) => x.id === before[before.indexOf(id) + 1]);
-              if (next && next.id !== id && !next.section?.trim() && !next.sectionEnd) {
-                if (p.section?.trim()) { next.section = p.section; p.section = ""; }
-                else { next.sectionEnd = true; delete p.sectionEnd; }
-                book.pages = paginate(book.photos, book.pages);
-              }
-            }
-            reordered = book;
-          }
-        }
+        const r = updatePhoto(book, id, changes, SPEC);
+        if (!r) return null;
         await writeBook(book);
-        return { photo: p as Photo, book: reordered, note };
+        const note = r.note === "badDate" ? "Päivämäärää ei tunnistettu (muoto 24.12.2025) – kuvan paikka kirjassa ei muuttunut" : undefined;
+        return { photo: r.photo as Photo, book: r.reordered ? book : undefined, note };
       });
       return result ? send(res, 200, result) : send(res, 404, { error: "Kuvaa ei löydy" });
     }
@@ -266,19 +197,7 @@ const server = http.createServer(async (req, res) => {
       const { id } = data;
       const book = await serial(async () => {
         const book = await readBook();
-        const p = book.photos.find((x) => x.id === id);
-        if (!p) return null;
-        // Tyhjä merkkijono (ei poistoa), jotta vanhoja sivuotsikoita ei tuoda takaisin väliotsikoiksi
-        delete p.markerFrom; // käsin muutettu → ei enää palauteta automaattisesti
-        if ("section" in data) {
-          p.section = String(data.section ?? "").trim();
-          if (p.section) delete p.sectionEnd; // väliotsikko päättää edellisen alueen jo itsessään
-        }
-        if ("sectionEnd" in data) {
-          if (data.sectionEnd) { p.sectionEnd = true; if (p.section) p.section = ""; }
-          else delete p.sectionEnd;
-        }
-        book.pages = paginate(book.photos, book.pages);
+        if (!setSection(book, id, data, SPEC)) return null;
         await writeBook(book);
         return book;
       });
@@ -290,29 +209,7 @@ const server = http.createServer(async (req, res) => {
       const { id, removed } = await body(req);
       const book = await serial(async () => {
         const book = await readBook();
-        const i = book.photos.findIndex((x) => x.id === id);
-        const p = book.photos[i];
-        if (!p) return null;
-        if (removed && !p.removed) {
-          // Väliotsikko tai loppumerkki siirtyy seuraavalle kirjassa olevalle kuvalle, ettei se katoa
-          const next = book.photos.slice(i + 1).find((x) => !x.removed);
-          if (next && !next.section?.trim() && !next.sectionEnd && (p.section?.trim() || p.sectionEnd)) {
-            if (p.section?.trim()) { next.section = p.section; p.section = ""; }
-            else { next.sectionEnd = true; delete p.sectionEnd; }
-            next.markerFrom = p.id;
-          }
-          p.removed = true;
-        } else if (!removed && p.removed) {
-          delete p.removed;
-          // Siirretty väliotsikko/loppumerkki takaisin palautetulle kuvalle
-          const holder = book.photos.find((x) => x.markerFrom === id);
-          if (holder) {
-            if (holder.section?.trim()) { p.section = holder.section; holder.section = ""; }
-            else if (holder.sectionEnd) { p.sectionEnd = true; delete holder.sectionEnd; }
-            delete holder.markerFrom;
-          }
-        }
-        book.pages = paginate(book.photos, book.pages);
+        if (!setRemoved(book, id, !!removed, SPEC)) return null;
         await writeBook(book);
         return book;
       });

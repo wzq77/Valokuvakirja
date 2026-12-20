@@ -121,10 +121,16 @@ Toimii selaimessa millä tahansa laitteella; kuvat pysyvät laitteella (selaimen
 - Testiosoite: https://wzq77.github.io/Valokuvakirja/
 - Kehitys: `npm run web` → http://127.0.0.1:5173
 - Käännös: `npm run web:build` (→ `web/dist/`), julkaisu GitHub Pagesiin: `npm run web:deploy`
-- Testi (Chromium + WebKit): `npm run web:test -- kuva1.HEIC kuva2.JPG …`
+- Testit (Chromium + WebKit): `npm run web:test -- kuva1.HEIC kuva2.JPG …` (tuonti) ja
+  `npm run web:test-editor -- kuva1 … kuva5` (editori; `PHONE=1` = puhelimen kokoinen ikkuna, `TEST_URL=…` = testaa julkaistua sivua)
 
-Valmiina (vaihe 3a): kuvien tuonti (JPG, PNG, HEIC – myös uusien iPhonejen), päivämäärä ja sijainti EXIFistä,
-paikannimi offline, painokokoinen kuva (3600 px) ja pikkukuva, tallennus selaimeen, tuplien tunnistus.
+Valmiina:
+- Vaihe 3a: kuvien tuonti (JPG, PNG, HEIC – myös uusien iPhonejen), päivämäärä ja sijainti EXIFistä,
+  paikannimi offline, painokokoinen kuva (3600 px) ja pikkukuva, tallennus selaimeen, tuplien tunnistus.
+- Vaihe 3b: editori kuten Macissa – päivämäärä (muutos järjestää kuvan uudelleen), paikka (uusi nimi tarjotaan
+  saman paikan muille kuville), teksti, väliotsikot ja loppumerkit, sivujako, poisto/palautus ja lopullinen poisto,
+  suodatin „vain ilman tekstiä”; puhelimella kentät allekkain. Muokkaussäännöt ovat yhteiset Mac-editorin kanssa
+  (`src/core/edit.ts`).
 
 ### Lisenssit ja lähteet
 - Paikannimet: [GeoNames](https://www.geonames.org/) (CC BY 4.0), aineisto `web/public/geo/places.tsv` (tehty `scripts/build-places.ts`:llä)

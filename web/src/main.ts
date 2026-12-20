@@ -1,17 +1,15 @@
-// Valokuvakirja selaimessa – vaihe 3a: kuvien tuonti ja tallennus, kuvalista.
+// Valokuvakirja selaimessa: kuvien tuonti (3a) ja editori (3b).
+import { setRemoved } from "../../src/core/edit.js";
 import { paginate } from "../../src/core/pages.js";
-import { specFromSettings } from "../../src/core/spec.js";
-import type { Book, Photo } from "../../src/core/types.js";
-import { clearAll, emptyBook, getImage, loadBook, persist, putImage, saveBook, usage } from "./db.js";
+import { clearAll, getImage, persist, putImage, usage } from "./db.js";
+import { forgetImages, render, setStatus, showAdded } from "./editor.js";
 import { defaultHomeCountry } from "./geo.js";
 import { t } from "./i18n.js";
 import { importFile, isImageFile, uniqueId } from "./importer.js";
+import { load, save, spec, state } from "./store.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector(sel) as T;
-
-let book: Book;
 const homeCountry = defaultHomeCountry();
-const thumbUrls = new Map<string, string>(); // id → object URL
 
 // Staattiset tekstit (data-t)
 document.querySelectorAll<HTMLElement>("[data-t]").forEach((el) => {
@@ -19,47 +17,8 @@ document.querySelectorAll<HTMLElement>("[data-t]").forEach((el) => {
   target.textContent = t(el.dataset.t as Parameters<typeof t>[0]);
 });
 
-const repaginate = () => {
-  book.pages = paginate(book.photos, book.pages, specFromSettings(book.settings));
-};
-
-async function thumbUrl(id: string): Promise<string> {
-  let url = thumbUrls.get(id);
-  if (!url) {
-    const rec = await getImage(id);
-    if (!rec) return "";
-    url = URL.createObjectURL(rec.thumb);
-    thumbUrls.set(id, url);
-  }
-  return url;
-}
-
-function card(p: Photo): HTMLElement {
-  const el = document.createElement("div");
-  el.className = "card";
-  el.dataset.id = p.id;
-  const img = document.createElement("img");
-  img.alt = "";
-  img.loading = "lazy";
-  thumbUrl(p.id).then((u) => (img.src = u));
-  const info = document.createElement("div");
-  info.className = "info";
-  const line = (cls: string, text: string, none: string) => {
-    const s = document.createElement("span");
-    s.className = text ? cls : `${cls} none`;
-    s.textContent = text || none;
-    return s;
-  };
-  info.append(line("d", p.dateText, t("noDate")), line("pl", p.place, t("noPlace")), line("name", p.id, ""));
-  el.append(img, info);
-  return el;
-}
-
-function render() {
-  const visible = book.photos.filter((p) => !p.removed);
-  $("#stat").textContent = visible.length ? t("photosCount", { n: visible.length, pages: book.pages.length }) : "";
-  $("#empty").hidden = visible.length > 0;
-  $("#list").replaceChildren(...visible.map(card));
+function refresh() {
+  render();
   showUsage();
 }
 
@@ -76,29 +35,38 @@ async function importFiles(files: File[]) {
   files = files.filter(isImageFile);
   if (!files.length || busy) return;
   busy = true;
-  const status = $("#status");
+  document.body.classList.add("busy");
+  const { book } = state;
   const taken = new Set(book.photos.map((p) => p.id));
-  let added = 0, skipped = 0, failed = 0, noGps = 0;
+  const addedIds: string[] = [];
+  let skipped = 0, restored = 0, failed = 0, noGps = 0;
   try {
     await persist();
     for (const [i, file] of files.entries()) {
-      status.textContent = t("importing", { i: i + 1, n: files.length, name: file.name });
-      // Sama tiedosto (nimi + koko) on jo kirjassa → ohitetaan
+      setStatus(t("importing", { i: i + 1, n: files.length, name: file.name }));
+      // Sama tiedosto (nimi + koko) jo kirjassa → ohitetaan; poistettu palautetaan
       const same = book.photos.find((p) => p.id === file.name);
-      if (same && (await getImage(same.id))?.size === file.size) { skipped++; continue; }
+      if (same && (await getImage(same.id))?.size === file.size) {
+        if (same.removed) {
+          setRemoved(book, same.id, false, spec());
+          await save();
+          restored++;
+          addedIds.push(same.id);
+        } else skipped++;
+        continue;
+      }
       try {
         const id = uniqueId(file.name, taken);
         const { photo, image } = await importFile(file, id, homeCountry);
         await putImage(image);
         taken.add(id);
         book.photos.push(photo);
+        if (photo.place) state.autoPlaces.add(photo.place);
         if (photo.lat === null) noGps++;
-        added++;
+        addedIds.push(id);
         // Tallennetaan joka kuvan jälkeen: keskeytynyt tuonti ei hukkaa jo tuotuja
-        repaginate();
-        await saveBook(book);
-        $("#list").append(card(photo));
-        $("#empty").hidden = true;
+        book.pages = paginate(book.photos, book.pages, spec());
+        await save();
       } catch (e) {
         failed++;
         console.error(file.name, e);
@@ -106,17 +74,20 @@ async function importFiles(files: File[]) {
     }
   } finally {
     busy = false;
+    document.body.classList.remove("busy");
   }
-  status.textContent = t("imported", {
-    added,
+  refresh();
+  showAdded(addedIds);
+  setStatus(t("imported", {
+    added: addedIds.length - restored,
     skipped: skipped ? t("skipped", { n: skipped }) : "",
+    restored: restored ? t("restoredN", { n: restored }) : "",
     failed: failed ? t("failed", { n: failed }) : "",
-  });
+  }), failed > 0);
   if (noGps && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
     $("#notice").textContent = t("iphoneHint");
     $("#notice").hidden = false;
   }
-  render(); // aikajärjestykseen
 }
 
 $<HTMLInputElement>("#fileInput").addEventListener("change", (e) => {
@@ -127,10 +98,12 @@ $<HTMLInputElement>("#fileInput").addEventListener("change", (e) => {
 
 // Vedä ja pudota
 let dragDepth = 0;
-addEventListener("dragenter", (e) => { if (e.dataTransfer?.types.includes("Files")) { dragDepth++; document.body.classList.add("dragging"); } });
+const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes("Files");
+addEventListener("dragenter", (e) => { if (hasFiles(e)) { dragDepth++; document.body.classList.add("dragging"); } });
 addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
-addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });
 addEventListener("drop", (e) => {
+  if (!hasFiles(e)) return;
   e.preventDefault();
   dragDepth = 0;
   document.body.classList.remove("dragging");
@@ -140,19 +113,16 @@ addEventListener("drop", (e) => {
 $("#clearBtn").addEventListener("click", async () => {
   if (busy || !confirm(t("confirmClear"))) return;
   await clearAll();
-  thumbUrls.forEach((u) => URL.revokeObjectURL(u));
-  thumbUrls.clear();
-  book = await loadBook();
-  render();
+  forgetImages();
+  await load();
+  refresh();
 });
 
 // ---- Käynnistys ----
-loadBook()
-  .then((b) => { book = b; render(); })
+load()
   .catch((e) => {
     console.error(e);
-    book = emptyBook();
-    render();
     $("#notice").textContent = t("dbError");
     $("#notice").hidden = false;
-  });
+  })
+  .then(refresh);

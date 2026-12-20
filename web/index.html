@@ -13,6 +13,7 @@
       <label class="btn primary" id="addBtn"><span data-t="addPhotos"></span>
         <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" hidden />
       </label>
+      <label class="filter"><input type="checkbox" id="onlyEmpty" /> <span data-t="onlyEmpty"></span></label>
       <span id="status" aria-live="polite"></span>
     </header>
     <main>
@@ -26,6 +27,8 @@
       <span class="credit" data-t="geoCredit"></span>
     </footer>
     <div id="drop" data-t="dropHere"></div>
+    <div id="zoom"><img alt="" /></div>
+    <datalist id="places"></datalist>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

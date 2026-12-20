@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   base: "./", // suhteelliset polut: toimii GitHub Pagesissa (/Valokuvakirja/) ja paikallisesti
-  build: { outDir: "dist", emptyOutDir: true, target: "es2022", chunkSizeWarningLimit: 1500 }, // HEIC-dekooderi ladataan vain tarvittaessa
+  build: { outDir: "dist", emptyOutDir: true, target: "es2022", chunkSizeWarningLimit: 2100 }, // HEIC-dekooderi (libheif-wasm, ~2 Mt) ladataan vain tarvittaessa
   server: { host: "127.0.0.1", port: 5173 },
   preview: { host: "127.0.0.1", port: 4173 },
 });
