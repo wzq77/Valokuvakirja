@@ -8,15 +8,14 @@ import sharp from "sharp";
 import heicConvert from "heic-convert";
 import { CONFIG } from "./config.js";
 import type { Photo } from "./types.js";
+import { formatDate, orientationOf } from "./core/photo.js";
+
+export { formatDate };
 
 export const IMG_EXT = [".jpg", ".jpeg", ".heic", ".heif", ".png"];
 export const imgDir = path.join(CONFIG.dataDir, "img");
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-export function formatDate(d: Date): string {
-  return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
-}
 
 // ---- Käänteinen geokoodaus välimuistilla ----
 let geoCache: Record<string, string> = {};
@@ -121,7 +120,7 @@ export async function processPhoto(file: string, old?: Photo): Promise<Photo> {
   }
   const { width = 1, height = 1 } = await sharp(outPath).metadata();
   const ratio = width / height;
-  const orientation = ratio > 1.1 ? "landscape" : ratio < 0.9 ? "portrait" : "square";
+  const orientation = orientationOf(ratio);
 
   const place = old ? old.place : (lat !== null && lon !== null ? await placeName(lat, lon) : "");
 

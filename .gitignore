@@ -12,3 +12,6 @@ out/
 
 # Kotiosoitteet (tutut paikat)
 known-places.json
+
+# Selainversion käännös
+web/dist/

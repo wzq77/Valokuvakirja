@@ -113,3 +113,20 @@ Kuvatkirjaksi.fi:n "Oma PDF" -ohjeen mukaan:
 Avaa kansio VS Codessa ja pyydä Claude Codelta esimerkiksi:
 
 > Käy läpi data/book.json ja katso kuvat kansiosta data/img. Kirjoita jokaiselle kuvalle, jonka text-kenttä on tyhjä, lyhyt lämmin suomenkielinen kuvateksti (max 8 sanaa). Ryhmittele peräkkäiset saman tapahtuman kuvat ja lisää tapahtuman ensimmäiselle sivulle title. Älä muuta muita kenttiä.
+
+## Selainversio (kehitteillä)
+
+Toimii selaimessa millä tahansa laitteella; kuvat pysyvät laitteella (selaimen IndexedDB), mitään ei lähetetä palvelimelle.
+
+- Testiosoite: https://wzq77.github.io/Valokuvakirja/
+- Kehitys: `npm run web` → http://127.0.0.1:5173
+- Käännös: `npm run web:build` (→ `web/dist/`), julkaisu GitHub Pagesiin: `npm run web:deploy`
+- Testi (Chromium + WebKit): `npm run web:test -- kuva1.HEIC kuva2.JPG …`
+
+Valmiina (vaihe 3a): kuvien tuonti (JPG, PNG, HEIC – myös uusien iPhonejen), päivämäärä ja sijainti EXIFistä,
+paikannimi offline, painokokoinen kuva (3600 px) ja pikkukuva, tallennus selaimeen, tuplien tunnistus.
+
+### Lisenssit ja lähteet
+- Paikannimet: [GeoNames](https://www.geonames.org/) (CC BY 4.0), aineisto `web/public/geo/places.tsv` (tehty `scripts/build-places.ts`:llä)
+- HEIC-purku: libheif (`libheif-js`, LGPL-3.0) `heic-decode`-paketin kautta, ladataan erillisenä tiedostona vain tarvittaessa
+- Fontit: Figtree, Libre Baskerville, Caveat (SIL OFL 1.1)

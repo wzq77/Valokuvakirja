@@ -1,0 +1,31 @@
+:root { --bg:#f6f4f0; --card:#fff; --ink:#222; --muted:#888; --line:#e2ddd5; --accent:#b5651d; }
+* { box-sizing: border-box; }
+body { margin:0; font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+       background:var(--bg); color:var(--ink); }
+header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line);
+         padding:10px 16px; display:flex; gap:12px 16px; align-items:center; flex-wrap:wrap; }
+header h1 { font-size:17px; margin:0; font-weight:600; }
+.stat, #status, footer { color:var(--muted); font-size:13px; }
+#status { margin-left:auto; }
+.btn { font:inherit; font-size:14px; padding:6px 14px; border-radius:8px; border:1px solid var(--accent);
+       background:#fff; color:var(--accent); cursor:pointer; user-select:none; }
+.btn.primary { background:var(--accent); color:#fff; }
+.btn:hover { filter:brightness(1.08); }
+.link { font:inherit; font-size:13px; border:none; background:none; padding:0; cursor:pointer; color:var(--muted); }
+.link.danger:hover { color:#c0392b; text-decoration:underline; }
+main { max-width:1100px; margin:0 auto; padding:16px; }
+.notice { background:#fff6ec; border:1px solid #f0d8bd; border-radius:8px; padding:10px 14px; font-size:14px; }
+.empty { color:var(--muted); text-align:center; padding:60px 10px; }
+#list { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:12px; }
+.card { background:var(--card); border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.08); font-size:12px; }
+.card img { display:block; width:100%; aspect-ratio:4/3; object-fit:cover; background:#eee; }
+.card .info { padding:6px 8px 8px; display:grid; gap:2px; }
+.card .d, .card .pl { color:var(--ink); }
+.card .none { color:var(--muted); font-style:italic; }
+.card .name { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+footer { max-width:1100px; margin:20px auto 40px; padding:12px 16px; border-top:1px solid var(--line);
+         display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+footer .credit { margin-left:auto; }
+#drop { position:fixed; inset:0; background:rgba(181,101,29,.12); border:3px dashed var(--accent);
+        display:none; align-items:center; justify-content:center; font-size:22px; color:var(--accent); z-index:20; pointer-events:none; }
+body.dragging #drop { display:flex; }
