@@ -1,5 +1,7 @@
 # Valokuvakirja – Kuvatkirjaksi.fi, Select A4 vaaka kovakantinen
 
+Automaatiota valokuvakirjojen tekemiseen.
+
 Tekee kuvista painovalmiit `out/sivut.pdf` ja `out/kansi.pdf`.
 
 ## Asennus (Windows, kerran)
