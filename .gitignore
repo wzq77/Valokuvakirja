@@ -1,0 +1,14 @@
+# Riippuvuudet
+node_modules/
+
+# Henkilökohtainen sisältö: kuvat, kuvatekstit, paikat, tulosteet
+photos/
+data/
+out/
+
+# Mac
+.DS_Store
+*.tmp
+
+# Kotiosoitteet (tutut paikat)
+known-places.json

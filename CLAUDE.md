@@ -1,0 +1,43 @@
+# Valokuvakirja – projektin tausta (Claude Codelle)
+
+Vastaa suomeksi. Käyttäjä on kehittäjä, mutta Mac on hänelle uusi: anna Mac-ohjeet vaihe vaiheelta.
+
+## Tavoite
+Vuoden 2025 valokuvakirja (~197 kuvaa). Jokaisen kuvan yhteyteen päivämäärä, paikka ja oma teksti.
+Kirja tilataan **Kuvatkirjaksi.fi**:stä, **Select A4 vaaka, kovakantinen**, käyttäen **Kuvatkirjaksi-editoria**
+(Oma PDF -tilaus on kallis ja hidas, joten sitä ei käytetä).
+
+## Valittu ratkaisu
+Skripti taittaa sivut valmiiksi ja tekee niistä JPG-kuvat. Käyttäjä tuo editoriin koko sivun tai aukeaman kokoisina kuvina.
+
+Työnkulku:
+1. `photos/` – kuvat iPhonesta (AirDrop, "Kaikki kuvadata")
+2. `npm run extract` → `data/book.json` (EXIF-päivämäärä, paikka Nominatimilla, tyhjä `text`). Ajo on turvallinen toistaa: muokkaukset säilyvät. Sivutus tehdään aina uudelleen (src/pages.ts): kuvat aikajärjestykseen, väliotsikko = kuvan `section`-kenttä (alkaa siitä kuvasta, jatkuu seuraavaan väliotsikkoon tai loppumerkkiin `sectionEnd: true`, josta alkaa otsikoton ryhmä), jokainen väliotsikko aloittaa uuden sivun, ryhmä jaetaan tasaisesti 1–6 kuvan sivuille (tavoite `photosPerPage`, pyöristys lähimpään). Poistettu väliotsikko tallennetaan `""`:ksi (muuten vanhat sivuotsikot palaisivat). Käsin asetettu `layout` säilyy vain, jos sivun kuvat pysyvät samoina. `npm run sort` sivuttaa pelkän book.jsonin (varmuuskopio `data/book.ennen-jarjestysta.json`).
+3. Käyttäjä muokkaa `data/book.json`: `text`, `dateText`, `place`, `showMeta`, `fit`, `focus`; `section` (väliotsikko); sivut: `layout` (auto/1/2/3/3L/4/5/6)
+   - Helpoiten: `npm run edit` → selaineditori http://localhost:4321 (src/editor.ts): kuva, pvm, paikka, teksti, väliotsikot kuvien väliin („+ väliotsikko tästä”, „⏎ alue päättyy tähän”), sivujaon näyttö, pvm-kentän muutos (muodot 24.12.2025 / 24.12. / 24.12.2025 18.30) päivittää `date`:n + `dateManual: true` (extract ei korvaa) ja järjestää kuvan uudelleen (väliotsikko jää paikalleen), „+ Lisää kuvia” / vedä ja pudota (tallentuu photos/-kansioon, sama tiedosto ei tuplaannu, nimikonflikti → `nimi (2).HEIC`), „Poista kirjasta” (`removed: true`, tiedosto jää photos/-kansioon, palautus editorin lopusta; poistetun kuvan väliotsikko siirtyy seuraavalle kuvalle ja `markerFrom` palauttaa sen); tallentaa suoraan book.jsoniin. Tutut osoitteet `known-places.json` (ehdotuslista, ei gitissä; malli `known-places.example.json`, luetaan `CONFIG.knownPlaces`iin). Kun paikannimeä muokataan, editori tarjoaa uutta nimeä kuville, joilla oli sama vanha nimi, sekä ≤100 m päässä otetuille (lähellä olevia käsin nimettyjä ei korvata).
+   - Editorin sivujakoviivan „Tee sivu” tekee yhden sivun JPG:n (src/pagejpg.ts, sama tulos kuin images) ja näyttää sen leikkuuviivan kanssa. Taitto on src/layout.ts:ssä (käyttävät render.ts ja pagejpg.ts).
+   - „Tee kaikki sivut” (editorin yläpalkki) = sama kuin `npm run images` (pagejpg.ts `renderAllPages`, ~3 min / 62 sivua); valmiita sivuja selataan esikatselussa nuolinäppäimillä.
+4. `npm run images` → `out/sivut-jpg/` (3543×2551 px, 300×216 mm @300 dpi, 3 mm leikkuuvara) ja `out/aukeamat-jpg/` (7016×2551 px; sivut 2–3, 4–5…; sivu 1 ja viimeinen yksittäisiä)
+5. Esikatselu: `out/sivut.html` (images tekee sen; render.ts:ää tarvitaan vain PDF:iin)
+
+Myös `npm run render` / `npm run cover` tekevät PDF:t (Oma PDF -reitti, ei käytössä).
+
+## Mitat (src/config.ts)
+- Sivu 294 × 210 mm, 24–80 sivua, marginaalit: ulko 8, sisä (sidonta) 14, ylä/ala 8 mm, kuvaväli 3,5 mm
+- Automaattinen sivutus 3 kuvaa/sivu
+- Ulkoasu: `CONFIG.theme` = klassinen | galleria | polaroid | ilta (src/themes.ts: tausta, fontit (Macin omat), värit, kehykset). Kehys (`frame.pad/padBottom`) on mukana taittolaskennassa; kuvateksti kehyksen sisällä. Vertailukuvat out/tyylit/.
+- Taitto ilman rajausta (`cropPhotos: false`, src/layout.ts `justify`): kuvat riveihin tai sarakkeisiin alkuperäisessä kuvasuhteessa (`ratio`-kenttä), kaikki jaot kokeillaan; pisteet = yhteispinta-ala × tasapainosakko (`BALANCE` 0.7: 0 = yksi iso + pikkukuvat, 1 = tasakokoiset); kuvatekstien korkeus arvioidaan merkkimäärästä. `fit`/`focus` vaikuttavat vain vanhaan ruudukkoon (`cropPhotos: true` tai sivun `layout` ≠ auto).
+- Kansi 669 × 264 mm (22+308+9+308+22) – editorissa kansi tehdään editorin omilla työkaluilla
+- Kansikuva: `npx tsx src/coverjpg.ts takakansi.jpg etukansi.jpg "Valokuvakirja 2026"` → `out/kansi.jpg` (7902×3118 px, koko ylivetokansi, kuvat keskellä paneeleja, selkämysteksti pystyssä). Tuodaan editoriin koko kannen taustaksi.
+- Git: photos/, data/, out/ ja known-places.json eivät ole repossa (henkilökohtaista sisältöä).
+
+## Tausta ja havainnot
+- Kuvatkirjaksi-editorin .prj-tiedostot ovat salattuja SQLite-tietokantoja → niitä ei muokata.
+- Mac: Node.js v26. exifr jätti FileHandlen auki virhetilanteessa → korjattu lukemalla tiedosto bufferiksi ennen `exifr.parse`a.
+- exifr hylkää HEIC:t, joiden ftyp-laatikko > 50 tavua ("Unknown file format") → `readMeta` (src/extract.ts) etsii Exif-lohkon tiedostosta ja jäsentää sen erikseen.
+- extract hakee `place`/`dateText`-kentät vain uusille kuville; olemassa olevan kuvan arvo (myös käsin tyhjennetty) säilyy. Kuvankäsittely on src/photo.ts:ssä (käyttävät extract ja editorin kuvien lisäys).
+- Osalta kuvista (viestisovelluksista tallennetut, `Frame N.JPEG`) puuttuu EXIF → päivämäärä/paikka käsin book.jsoniin.
+
+## Avoimet asiat
+- Testaa editorissa yksi aukeama: täyttääkö kuva leikkuuvaran, hyväksyykö editori 7016 px leveän kuvan.
+- Kuvatekstien luonnokset: lue `data/img/`-kuvat ja täytä tyhjät `text`-kentät (lyhyt, lämmin, max 8 sanaa), lisää tapahtumien alkuun sivulle `title`.

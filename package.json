@@ -1,0 +1,26 @@
+{
+  "name": "valokuvakirja",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "extract": "tsx src/extract.ts",
+    "render": "tsx src/render.ts",
+    "cover": "tsx src/cover.ts",
+    "images": "tsx src/images.ts",
+    "all": "tsx src/extract.ts && tsx src/render.ts && tsx src/cover.ts",
+    "edit": "tsx src/editor.ts",
+    "sort": "tsx src/sort.ts"
+  },
+  "dependencies": {
+    "exifr": "^7.1.3",
+    "heic-convert": "^2.1.0",
+    "playwright": "^1.49.0",
+    "sharp": "^0.33.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
