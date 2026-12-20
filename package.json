@@ -10,9 +10,13 @@
     "images": "tsx src/images.ts",
     "all": "tsx src/extract.ts && tsx src/render.ts && tsx src/cover.ts",
     "edit": "tsx src/editor.ts",
-    "sort": "tsx src/sort.ts"
+    "sort": "tsx src/sort.ts",
+    "check": "tsx src/check.ts"
   },
   "dependencies": {
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/libre-baskerville": "^5.3.1",
     "exifr": "^7.1.3",
     "heic-convert": "^2.1.0",
     "playwright": "^1.49.0",

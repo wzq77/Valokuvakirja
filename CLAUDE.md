@@ -23,8 +23,11 @@ Työnkulku:
 Myös `npm run render` / `npm run cover` tekevät PDF:t (Oma PDF -reitti, ei käytössä).
 
 ## Rakenne (yleiskäyttöinen versio tulossa)
-- Suunta (päätetty 2026-12-20): selaimessa toimiva verkkosovellus kenelle tahansa (GitHub Pages, kuvat pysyvät laitteella), suomi + englanti, useita painotuotteita. Mac-versio (npm run edit/images) säilyy toimivana. Vaiheet: 1 ydin ✔ → 2 yleistys (tuoteprofiilit, avoimet fontit, asetukset käyttöliittymään) → 3 selainsovellus → 4 projektin tallennus/siirto → 5 julkaisu + kielet. Varmista isommat suunnitelmat käyttäjältä ennen toteutusta.
+- Suunta (päätetty 2026-12-20): selaimessa toimiva verkkosovellus kenelle tahansa (GitHub Pages, kuvat pysyvät laitteella), suomi + englanti, useita painotuotteita. Mac-versio (npm run edit/images) säilyy toimivana. Vaiheet: 1 ydin ✔ → 2 yleistys ✔ (toinen painotuote vielä lisäämättä) (tuoteprofiilit, avoimet fontit, asetukset käyttöliittymään) → 3 selainsovellus → 4 projektin tallennus/siirto → 5 julkaisu + kielet. Varmista isommat suunnitelmat käyttäjältä ennen toteutusta.
 - `src/core/` = ydin ilman Node-riippuvuuksia: `spec.ts` (tuoteprofiilit `PRODUCTS`, `BookSpec`, `makeSpec`), `pages.ts` (sivutus, ottaa spec-parametrin), `layout.ts` (taitto, `LayoutCtx` = spec + tyyli + kuvan osoite), `themes.ts`, `types.ts`. Ydin ei saa tuoda node:-moduuleja eikä CONFIGia.
+- Fontit avoimia (OFL), npm-paketeista @fontsource: Figtree (sans, ent. Avenir Next), Libre Baskerville (serif), Caveat (käsiala); `src/core/fonts.ts` (`fontFaceCss`, `LayoutCtx.fontUrl`; Mac: file://-polku node_modulesiin). Kuvatekstien korkeusarvio rivittää sana kerrallaan; pvm+paikka-rivi siirtää paikan omalle rivilleen, jos ei mahdu.
+- Kirjan asetukset ovat projektitiedostossa: `data/book.json` → `settings` (title, product, theme, photosPerPage, marginaalit, gap, cropPhotos, balance; puuttuva = oletus `DEFAULT_OPTIONS`). extract/sort/editori säilyttävät sen. Muutos voimaan uudelleenkäynnistyksellä.
+- `npm run check` tarkistaa taiton selaimessa mitaten (ylitykset, vuotavat tekstit, päällekkäisyys); `THEME=ilta npm run check` muille tyyleille.
 - Mac-version kääreet: `src/config.ts` (`SPEC` = tuote + tämän kirjan valinnat, `CONFIG` = SPEC + Node-asetukset), `src/layout.ts`, `src/pages.ts`, `src/types.ts`, `src/themes.ts` (uudelleenvienti).
 
 ## Mitat (src/config.ts)

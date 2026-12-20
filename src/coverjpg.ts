@@ -7,7 +7,9 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import sharp from "sharp";
 import { CONFIG } from "./config.js";
-import { THEMES } from "./themes.js";
+import { THEMES } from "./core/themes.js";
+import { fontFaceCss, SANS } from "./core/fonts.js";
+import { nodeFontUrl } from "./layout.js";
 
 const [backSrc, frontSrc, spineText = "Hiltunen 2026"] = process.argv.slice(2);
 if (!backSrc || !frontSrc) {
@@ -51,6 +53,7 @@ const panel = (x0: number, p: { url: string; ratio: number }) => {
 const spineX = c.turnIn + c.panelW;
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+  ${fontFaceCss(nodeFontUrl)}
   @page { size: ${W}mm ${H}mm; margin: 0 }
   html,body { margin:0; padding:0 }
   .cover { position:relative; width:${W}mm; height:${H}mm; background:${theme.pageBg}; overflow:hidden }
@@ -59,7 +62,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   .spine { position:absolute; left:${spineX}mm; top:0; width:${c.spine}mm; height:${H}mm;
     display:flex; align-items:center; justify-content:center }
   .spine span { writing-mode:vertical-rl; white-space:nowrap;
-    font-family:${theme.titleFont ?? '"Avenir Next", sans-serif'}; font-weight:500;
+    font-family:${theme.titleFont ?? SANS}; font-weight:500;
     font-size:15pt; letter-spacing:0.12em; color:${theme.titleColor ?? "#333"} }
 </style></head><body><div class="cover">
   ${panel(c.turnIn, back)}

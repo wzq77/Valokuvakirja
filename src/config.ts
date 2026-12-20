@@ -2,7 +2,7 @@
 // tässä vain tämän kirjan valinnat ja Node-version omat asetukset.
 
 import { existsSync, readFileSync } from "node:fs";
-import { makeSpec } from "./core/spec.js";
+import { specFromSettings, DEFAULT_TITLE, type BookSettings } from "./core/spec.js";
 
 // Tutut paikat (kotiosoitteet) ovat erillisessä tiedostossa, joka ei mene gittiin.
 // Malli: known-places.example.json
@@ -11,19 +11,14 @@ const knownPlaces: string[] = existsSync(KNOWN_PLACES_FILE)
   ? JSON.parse(readFileSync(KNOWN_PLACES_FILE, "utf8"))
   : [];
 
-// Kirjatuote + tämän kirjan valinnat (oletukset: DEFAULT_OPTIONS)
-export const SPEC = makeSpec("kuvatkirjaksi-select-a4-vaaka", {
-  marginOuter: 8,
-  marginInner: 14, // sidonnan puoli – pidä kuvat ja teksti kaukana saumasta
-  marginTop: 8,
-  marginBottom: 8,
-  gap: 3.5, // kuvien väli
-  theme: "galleria", // klassinen | galleria | polaroid | ilta (src/core/themes.ts)
-  cropPhotos: false, // false = kuvat alkuperäisessä kuvasuhteessa ilman rajausta
-  balance: Number(process.env.BALANCE ?? 0.7), // 0 = yksi iso + pikkukuvat, 1 = tasakokoiset
-  photosPerPage: 3, // tavoite kuvaa/sivu automaattisivutuksessa
-  maxPhotosPerPage: 6, // väliotsikkoryhmät jaetaan tasaisesti 1–6 kuvan sivuille
-});
+// Kirjan asetukset tulevat projektitiedostosta data/book.json ("settings": nimi, tuote, tyyli,
+// kuvia/sivu, marginaalit…); puuttuvat = oletukset (src/core/spec.ts DEFAULT_OPTIONS).
+// Muutos book.jsoniin tulee voimaan, kun komento tai editori käynnistetään uudelleen.
+const BOOK_FILE = "data/book.json";
+export const SETTINGS: BookSettings = existsSync(BOOK_FILE) ? (JSON.parse(readFileSync(BOOK_FILE, "utf8")).settings ?? {}) : {};
+
+// Ympäristömuuttuja BALANCE (0–1) ohittaa taiton tasapainon kokeiluja varten
+export const SPEC = specFromSettings(SETTINGS, process.env.BALANCE ? { balance: Number(process.env.BALANCE) } : {});
 
 export const CONFIG = {
   ...SPEC,
@@ -38,7 +33,7 @@ export const CONFIG = {
   // Luetaan tiedostosta known-places.json (ei gitissä).
   knownPlaces,
 
-  title: "Joulukansio 2026",
+  title: SETTINGS.title ?? DEFAULT_TITLE,
   subtitle: "",
 
   // Kansi (ylivetokansi): mitat tuotteesta (669 × 264 mm), lisäksi PDF-kannen valinnat

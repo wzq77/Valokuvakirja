@@ -54,7 +54,7 @@ export type BookSpec = Product & {
   maxPhotosPerPage: number;
 };
 
-export const DEFAULT_OPTIONS = {
+export const DEFAULT_OPTIONS: BookOptions = {
   marginOuter: 8,
   marginInner: 14,
   marginTop: 8,
@@ -65,13 +65,30 @@ export const DEFAULT_OPTIONS = {
   balance: 0.7,
   photosPerPage: 3,
   maxPhotosPerPage: 6,
-} satisfies Omit<BookSpec, keyof Product>;
+};
 
-export function makeSpec(productId = DEFAULT_PRODUCT, options: Partial<Omit<BookSpec, keyof Product>> = {}): BookSpec {
+export type BookOptions = Omit<BookSpec, keyof Product>;
+
+// Kirjan asetukset projektitiedostossa (book.json: "settings"). Kaikki kentät valinnaisia:
+// puuttuva = oletus. Tuntemattomat kentät jätetään huomiotta.
+export type BookSettings = Partial<BookOptions> & {
+  title?: string; // kirjan nimi
+  product?: string; // PRODUCTS-avain
+};
+
+export const DEFAULT_TITLE = "Valokuvakirja";
+
+export function makeSpec(productId = DEFAULT_PRODUCT, options: Partial<BookOptions> = {}): BookSpec {
   const product = PRODUCTS[productId];
   if (!product) throw new Error(`Tuntematon tuote: ${productId}`);
-  return { ...product, ...DEFAULT_OPTIONS, ...options };
+  const picked = Object.fromEntries(
+    Object.keys(DEFAULT_OPTIONS).filter((k) => (options as Record<string, unknown>)[k] !== undefined).map((k) => [k, (options as Record<string, unknown>)[k]]),
+  );
+  return { ...product, ...DEFAULT_OPTIONS, ...picked };
 }
+
+export const specFromSettings = (settings: BookSettings = {}, overrides: Partial<BookOptions> = {}) =>
+  makeSpec(settings.product ?? DEFAULT_PRODUCT, { ...settings, ...overrides });
 
 // Sivun koko leikkuuvaroineen mm
 export const pageSize = (s: Pick<BookSpec, "pageW" | "pageH" | "bleed">) => ({ W: s.pageW + 2 * s.bleed, H: s.pageH + 2 * s.bleed });

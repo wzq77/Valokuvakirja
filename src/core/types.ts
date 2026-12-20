@@ -1,3 +1,5 @@
+import type { BookSettings } from "./spec.js";
+
 export type Photo = {
   id: string; // alkuperäinen tiedostonimi
   file: string; // käsitelty JPG, polku dataDir:n suhteen
@@ -26,6 +28,7 @@ export type Page = {
 };
 
 export type Book = {
+  settings?: BookSettings; // kirjan nimi, tuote, tyyli, kuvia/sivu… (puuttuva = oletus)
   photos: Photo[];
   pages: Page[];
 };

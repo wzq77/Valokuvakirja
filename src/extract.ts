@@ -31,7 +31,7 @@ async function main() {
   // Aikajärjestys + sivutus väliotsikoiden mukaan (src/pages.ts)
   const pages = paginate(photos, oldBook?.pages ?? []);
 
-  await fs.writeFile(bookPath, JSON.stringify({ photos, pages } satisfies Book, null, 2));
+  await fs.writeFile(bookPath, JSON.stringify({ settings: oldBook?.settings, photos, pages } satisfies Book, null, 2));
 
   console.log(`\nValmis: ${bookPath}`);
   const removed = photos.filter((p) => p.removed).length;

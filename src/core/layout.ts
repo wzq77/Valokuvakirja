@@ -4,14 +4,16 @@
 import type { Photo, Page } from "./types.js";
 import { pageSize, type BookSpec } from "./spec.js";
 import { THEMES, type Theme } from "./themes.js";
+import { fontFaceCss, type FontUrl } from "./fonts.js";
 
 export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export const themeOf = (name?: string): Theme => (name && THEMES[name]) || THEMES.klassinen;
 
-// Taiton konteksti: mitat ja asetukset, tyyli sekä kuvan osoite (Mac: tiedostopolku, selain: blob-URL)
-export type LayoutCtx = { spec: BookSpec; theme: Theme; src: (p: Photo) => string };
+// Taiton konteksti: mitat ja asetukset, tyyli, kuvan osoite (Mac: tiedostopolku, selain: blob-URL)
+// ja fonttitiedostojen osoitteet (src/core/fonts.ts)
+export type LayoutCtx = { spec: BookSpec; theme: Theme; src: (p: Photo) => string; fontUrl: FontUrl };
 
 const PT = 25.4 / 72; // 1 pt millimetreinä
 const LINE = 1.3; // kuvatekstien line-height
@@ -40,16 +42,34 @@ function caption(p: Photo): string {
   return `<figcaption>${meta}${t ? `<span class="txt">${esc(t)}</span>` : ""}</figcaption>`;
 }
 
-const lines = (len: number, pt: number, em: number, widthMm: number) =>
-  len ? Math.max(1, Math.ceil((len * pt * PT * em) / Math.max(widthMm, 1))) : 0;
+// Rivimäärän arvio: rivitys sana kerrallaan (pitkät suomenkieliset sanat siirtyvät kokonaan
+// seuraavalle riville), merkin leveys = keskileveys em × fonttikoko.
+function lines(text: string, pt: number, em: number, widthMm: number): number {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return 0;
+  const ch = pt * PT * em, w = Math.max(widthMm, 1);
+  let n = 1, x = 0;
+  for (const word of words) {
+    const ww = word.length * ch;
+    if (x > 0 && x + ch + ww > w) { n++; x = 0; }
+    if (x === 0 && ww > w) { n += Math.ceil(ww / w) - 1; x = ww % w; } // sana pidempi kuin rivi
+    else x += (x > 0 ? ch : 0) + ww;
+  }
+  return n;
+}
 
 // Kuvatekstin korkeus (mm) annetulla leveydellä
 function capH(p: Photo, w: number, t: Theme): number {
   const date = dateOf(p), place = placeOf(p), text = textOf(p);
   if (!date && !place && !text) return 0;
-  const metaLen = date || place ? date.length + place.length + ICON_CHARS : 0;
-  const metaH = lines(metaLen, t.metaSize, META_EM, w) * t.metaSize * PT * LINE;
-  const textH = text ? (metaLen ? TXT_GAP : 0) + lines(text.length, t.textSize, t.textCharEm, w) * t.textSize * PT * LINE : 0;
+  // pvm ja paikka samalla rivillä, jos mahtuvat (ikonit ja väli ≈ ICON_CHARS merkkiä); muuten
+  // paikka siirtyy omalle rivilleen pvm:n alle ja rivittyy siellä (ikoni ≈ 3 merkkiä)
+  const meta = date || place;
+  const icon = "x".repeat(ICON_CHARS / 2 - 1);
+  const oneLine = lines(`${date}${icon}${icon}${place}`.replace(/\s+/g, ""), t.metaSize, META_EM, w) === 1;
+  const metaLines = !meta ? 0 : oneLine || !date || !place ? Math.max(1, lines(`${icon} ${date} ${place}`, t.metaSize, META_EM, w)) : 1 + lines(`${icon} ${place}`, t.metaSize, META_EM, w);
+  const metaH = metaLines * t.metaSize * PT * LINE;
+  const textH = text ? (meta ? TXT_GAP : 0) + lines(text, t.textSize, t.textCharEm, w) * t.textSize * PT * LINE : 0;
   return CAP_PAD + metaH + textH;
 }
 
@@ -231,10 +251,10 @@ export function pageHtml(pg: Page | null, index: number, byId: Map<string, Photo
   </section>`;
 }
 
-export function themeCss(t: Theme, spec: BookSpec): string {
+export function themeCss(t: Theme, spec: BookSpec, fontUrl?: FontUrl): string {
   const f = t.frame;
   const { W, H } = pageSize(spec);
-  return `
+  return `${fontUrl ? fontFaceCss(fontUrl) : ""}
 @page { size: ${W}mm ${H}mm; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #888; }
@@ -277,6 +297,6 @@ figure.cell { display: flex; flex-direction: column; min-height: 0; min-width: 0
 // (sivunumero ja vasen/oikea sivu riippuvat siitä).
 export function documentHtml(pages: (Page | null)[], byId: Map<string, Photo>, title: string, ctx: LayoutCtx, firstIndex = 0): string {
   return `<!DOCTYPE html><html lang="fi"><head><meta charset="utf-8">
-<title>${esc(title)}</title><style>${themeCss(ctx.theme, ctx.spec)}</style></head>
+<title>${esc(title)}</title><style>${themeCss(ctx.theme, ctx.spec, ctx.fontUrl)}</style></head>
 <body>${pages.map((pg, i) => pageHtml(pg, firstIndex + i, byId, ctx)).join("\n")}</body></html>`;
 }

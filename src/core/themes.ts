@@ -1,5 +1,6 @@
 // Kirjan ulkoasut (tyylit). Valinta: BookSpec.theme (src/core/spec.ts; Mac-versiossa CONFIG.theme).
-// Fontit ovat Macin omia, joten mitään ei tarvitse asentaa. Kaikki mitat mm, fonttikoot pt.
+// Fontit ovat avoimia ja kulkevat mukana (src/core/fonts.ts). Kaikki mitat mm, fonttikoot pt.
+import { HAND, SANS, SERIF } from "./fonts.js";
 
 export type Theme = {
   label: string;
@@ -25,7 +26,7 @@ export type Theme = {
   textSize: number;
   textStyle: "normal" | "italic";
   textColor: string;
-  textCharEm: number; // merkin keskileveys (em) rivitysarvioon
+  textCharEm: number; // merkin keskileveys (em) rivitysarvioon (mitattu × varmuusmarginaali)
   // Kehys: tyhjä tila kuvan ympärillä (kuvateksti on kehyksen sisällä kuvan alla)
   frame: {
     pad: number; // sivut ja yläreuna
@@ -40,7 +41,6 @@ export type Theme = {
   numColor: string;
 };
 
-const AVENIR = `"Avenir Next", Avenir, "Helvetica Neue", sans-serif`;
 const NOFRAME = { pad: 0, padBottom: 0, bg: "transparent", shadow: "none", radius: 0, tilt: 0 };
 
 export const THEMES: Record<string, Theme> = {
@@ -48,50 +48,50 @@ export const THEMES: Record<string, Theme> = {
   klassinen: {
     label: "Klassinen",
     pageBg: "#faf7f1",
-    titleFont: `Baskerville, "Big Caslon", Georgia, serif`,
-    titleSize: 24, titleWeight: 400, titleStyle: "normal", titleCase: "none", titleTracking: 0.01,
+    titleFont: SERIF,
+    titleSize: 19.5, titleWeight: 400, titleStyle: "normal", titleCase: "none", titleTracking: 0.01,
     titleAlign: "left", titleColor: "#2b2520", titleRule: "#b59a6d",
-    metaFont: AVENIR, metaSize: 7.2, metaColor: "#857a6e", metaTracking: 0.06, iconColor: "#b59a6d",
-    textFont: `Baskerville, Georgia, serif`, textSize: 10.5, textStyle: "italic", textColor: "#2b2520", textCharEm: 0.5,
+    metaFont: SANS, metaSize: 7.2, metaColor: "#857a6e", metaTracking: 0.06, iconColor: "#b59a6d",
+    textFont: SERIF, textSize: 8.6, textStyle: "italic", textColor: "#2b2520", textCharEm: 0.67,
     frame: NOFRAME, imgRadius: 0,
-    numFont: `Baskerville, Georgia, serif`, numColor: "#a39684",
+    numFont: SERIF, numColor: "#a39684",
   },
   // Taidegalleria: valkoiset paspartuut harmaalla taustalla, harvennetut versaaliotsikot
   galleria: {
     label: "Galleria",
     pageBg: "#ebe9e4",
-    titleFont: AVENIR,
+    titleFont: SANS,
     titleSize: 14, titleWeight: 500, titleStyle: "normal", titleCase: "uppercase", titleTracking: 0.32,
     titleAlign: "center", titleColor: "#3a3835", titleRule: null,
-    metaFont: AVENIR, metaSize: 8.4, metaColor: "#6f6c67", metaTracking: 0.05, iconColor: "#a8a49d",
-    textFont: AVENIR, textSize: 10.8, textStyle: "normal", textColor: "#2e2c29", textCharEm: 0.55,
+    metaFont: SANS, metaSize: 8.4, metaColor: "#6f6c67", metaTracking: 0.05, iconColor: "#a8a49d",
+    textFont: SANS, textSize: 10.8, textStyle: "normal", textColor: "#2e2c29", textCharEm: 0.54,
     frame: { pad: 2, padBottom: 2, bg: "#ffffff", shadow: "0 0.25mm 1.2mm rgba(0,0,0,.14)", radius: 0, tilt: 0 },
     imgRadius: 0,
-    numFont: AVENIR, numColor: "#8f8b85",
+    numFont: SANS, numColor: "#8f8b85",
   },
   // Polaroid-kuvat pellavan värisellä pohjalla, käsialafontti, kuvat hieman vinossa
   polaroid: {
     label: "Polaroid",
     pageBg: "#e6dfd2",
-    titleFont: `"Bradley Hand", "Noteworthy", cursive`,
-    titleSize: 28, titleWeight: 700, titleStyle: "normal", titleCase: "none", titleTracking: 0,
+    titleFont: HAND,
+    titleSize: 34, titleWeight: 700, titleStyle: "normal", titleCase: "none", titleTracking: 0,
     titleAlign: "left", titleColor: "#3a332d", titleRule: null,
-    metaFont: AVENIR, metaSize: 6.6, metaColor: "#857b70", metaTracking: 0.04, iconColor: "#b2a797",
-    textFont: `"Bradley Hand", "Noteworthy", cursive`, textSize: 12, textStyle: "normal", textColor: "#2f2925", textCharEm: 0.5,
+    metaFont: SANS, metaSize: 6.6, metaColor: "#857b70", metaTracking: 0.04, iconColor: "#b2a797",
+    textFont: HAND, textSize: 14.5, textStyle: "normal", textColor: "#2f2925", textCharEm: 0.37,
     frame: { pad: 2.6, padBottom: 4.5, bg: "#fdfbf7", shadow: "0 0.5mm 1.8mm rgba(60,45,30,.25)", radius: 0.4, tilt: 0.8 },
     imgRadius: 0,
-    numFont: `"Bradley Hand", cursive`, numColor: "#8f8578",
+    numFont: HAND, numColor: "#8f8578",
   },
   // Tumma ilta: kuten puhelimen kuvakortti – tumma pohja, pyöristetyt kulmat, vaaleat tekstit
   ilta: {
     label: "Ilta (tumma)",
     pageBg: "#1c1c1e",
-    titleFont: AVENIR,
+    titleFont: SANS,
     titleSize: 20, titleWeight: 600, titleStyle: "normal", titleCase: "none", titleTracking: 0.01,
     titleAlign: "left", titleColor: "#f5f5f7", titleRule: null,
-    metaFont: AVENIR, metaSize: 8, metaColor: "#ececf0", metaTracking: 0.01, iconColor: "#8e8e93",
-    textFont: AVENIR, textSize: 9, textStyle: "normal", textColor: "#a1a1a6", textCharEm: 0.55,
+    metaFont: SANS, metaSize: 8, metaColor: "#ececf0", metaTracking: 0.01, iconColor: "#8e8e93",
+    textFont: SANS, textSize: 9, textStyle: "normal", textColor: "#a1a1a6", textCharEm: 0.54,
     frame: NOFRAME, imgRadius: 2.2,
-    numFont: AVENIR, numColor: "#6e6e73",
+    numFont: SANS, numColor: "#6e6e73",
   },
 };

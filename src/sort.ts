@@ -12,7 +12,7 @@ const book: Book = JSON.parse(await fs.readFile(bookPath, "utf8"));
 await fs.copyFile(bookPath, bookPath.replace(/\.json$/, ".ennen-jarjestysta.json"));
 const photos = book.photos;
 const pages = paginate(photos, book.pages);
-await fs.writeFile(bookPath, JSON.stringify({ photos, pages } satisfies Book, null, 2));
+await fs.writeFile(bookPath, JSON.stringify({ settings: book.settings, photos, pages } satisfies Book, null, 2));
 
 const undated = photos.filter((p) => !p.removed && !p.date).map((p) => p.id);
 console.log(`Järjestetty: ${photos.length} kuvaa, ${pages.length} sivua.`);
