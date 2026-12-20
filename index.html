@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valokuvakirja</title>
+    <script type="module" crossorigin src="./assets/index-CcizxHYd.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-UfukAI0-.css">
+  </head>
+  <body>
+    <header>
+      <h1 data-t="appName"></h1>
+      <span class="stat" id="stat"></span>
+      <label class="btn primary" id="addBtn"><span data-t="addPhotos"></span>
+        <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif" hidden />
+      </label>
+      <label class="filter"><input type="checkbox" id="onlyEmpty" /> <span data-t="onlyEmpty"></span></label>
+      <span id="status" aria-live="polite"></span>
+    </header>
+    <main>
+      <p class="notice" id="notice" hidden></p>
+      <p class="empty" id="empty" data-t="empty" hidden></p>
+      <div id="list"></div>
+    </main>
+    <footer>
+      <span id="storage"></span>
+      <button class="link danger" id="clearBtn" data-t="clearAll"></button>
+      <span class="credit" data-t="geoCredit"></span>
+      <a class="feedback" href="https://github.com/wzq77/Valokuvakirja/issues" target="_blank" rel="noopener" data-t="feedback"></a>
+    </footer>
+    <div id="drop" data-t="dropHere"></div>
+    <div id="zoom"><img alt="" /></div>
+    <datalist id="places"></datalist>
+  </body>
+</html>
