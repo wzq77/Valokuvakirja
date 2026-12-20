@@ -7,8 +7,7 @@ import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 
-export const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export { esc } from "./core/layout.js";
 
 export async function htmlToPdf(htmlPath: string, pdfPath: string, wMm: number, hMm: number) {
   const browser = await chromium.launch();
