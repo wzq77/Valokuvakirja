@@ -1,0 +1,2 @@
+# Valokuvakirja
+Automaatiota valokuvakirjojen tekemiseen
