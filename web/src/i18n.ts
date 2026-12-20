@@ -16,6 +16,7 @@ const fi = {
   iphoneHint:
     "Osasta kuvista puuttui sijainti. iPhonen kuvakirjasto voi poistaa sijainnin kuvista: valitse kuvat Tiedostot-sovelluksesta, niin sijainti säilyy.",
   geoCredit: "Paikannimet: GeoNames (CC BY 4.0)",
+  feedback: "Palaute ja virheilmoitukset",
   dbError: "Selaimen tallennustila ei ole käytettävissä (esim. yksityinen selaus). Kuvat eivät säily.",
   // Editori
   stat: "{done} / {n} kuvalla teksti · {pages} sivua",

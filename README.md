@@ -129,6 +129,14 @@ Avaa kansio VS Codessa ja pyydä Claude Codelta esimerkiksi:
 - `web/` – selainversio (Vite + TypeScript)
 - Henkilökohtaiset tiedostot eivät ole gitissä: `photos/`, `data/`, `out/`, `known-places.json`
 
+## Palaute ja yhteydenotot
+
+Virheilmoitukset, kysymykset ja ideat: avaa uusi issue osoitteessa
+https://github.com/wzq77/Valokuvakirja/issues (vaatii GitHub-tunnuksen). Kerro mielellään, millä laitteella ja
+selaimella ongelma tuli vastaan. Muutosehdotukset koodiin voi lähettää pull requestina.
+
+Älä liitä issueihin omia kuviasi tai muita henkilötietoja: keskustelut ovat julkisia.
+
 ## Lisenssit ja lähteet
 
 - Paikannimet (selainversio): [GeoNames](https://www.geonames.org/) (CC BY 4.0), `web/public/geo/places.tsv`
